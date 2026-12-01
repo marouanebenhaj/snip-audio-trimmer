@@ -1,0 +1,55 @@
+# --- Wails build output ---
+build/bin/
+
+# --- Frontend ---
+node_modules/
+frontend/dist/
+frontend/package.json.md5
+*.tsbuildinfo
+# frontend/wailsjs/ (generated bindings) IS committed on purpose:
+# the frontend type-check in CI needs it without running the Wails CLI.
+
+# --- Go ---
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+coverage.*
+go.work
+go.work.sum
+
+# --- Secrets / local config ---
+.env
+.env.*
+!.env.example
+
+# --- Audio files (test audio is generated in code; never commit music) ---
+*.wav
+*.mp3
+*.flac
+*.ogg
+*.m4a
+*.aac
+*.aiff
+# Small hand-made fixtures (< 1 MB) can be allowed explicitly here:
+!internal/**/testdata/*.wav
+!internal/**/testdata/*.flac
+!internal/**/testdata/*.mp3
+
+# --- Bundled tools (never commit binaries) ---
+ffmpeg*
+!**/ffmpeg*.go
+
+# --- Editors / OS ---
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Claude Code local settings ---
+.claude/settings.local.json

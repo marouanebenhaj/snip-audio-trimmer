@@ -55,6 +55,21 @@ G. Wait for OK before the next feature.
 ## Status
 - [x] Step 1 — machine check (Go 1.27.4, Node 22, Wails 2.17.1, gh with `workflow` scope)
 - [x] Step 2 — scaffold (react-ts template), module path set
-- [ ] Step 2 — first commit + public GitHub repo
-- [ ] Step 3 — research report + architecture + feature plan (to be saved here as a checklist)
-- [ ] Step 4 — features (checklist added after Step 3 approval)
+- [x] Step 2 — first commit + public GitHub repo (https://github.com/marouanebenhaj/snip-audio-trimmer)
+- [x] Step 3 — research report + architecture + feature plan approved (`plan.md`, 2026-12-02).
+      Decisions: native playback with `ebitengine/oto/v3`; own WAV reader/writer; fades/normalize
+      non-destructive (applied on the fly in playback + export); minimal CI at Feature 0,
+      export before fades and spectrogram.
+- [ ] Step 4 — features
+  - [ ] 0 — Foundations + minimal CI (`audio.Buffer`, `testsignal`, Actions: test/vet/lint/type-check)
+  - [ ] 1 — Open WAV: own decoder, Open button + drag-and-drop, file info, error messages
+  - [ ] 2 — MP3 + FLAC decoding behind the same `Open()`, sniffing, corrupt-file handling
+  - [ ] 3 — Waveform: peak pyramid, canvas, zoom/scroll, high-DPI
+  - [ ] 4 — Selection: drag, handles, exact `mm:ss.mmm` inputs
+  - [ ] 5 — Playback: oto, play/pause, play selection, loop, playhead, click to seek
+  - [ ] 6 — Export WAV / FLAC / MP3 (ffmpeg on PATH) with options, progress, cancel (MVP)
+  - [ ] 7 — Fade in/out + normalize
+  - [ ] 8 — Spectrogram: own STFT, Hann, 512–4096, 50/75% overlap, dB, lin/log axis, hover readout
+  - [ ] 9 — Keyboard shortcuts + help overlay
+  - [ ] 10 — Polish, release workflow, README, final backend review → v1.0.0
+  - [ ] V1.1 — WASAPI loopback recording (only after v1.0.0)

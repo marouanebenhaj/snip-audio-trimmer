@@ -61,7 +61,8 @@ G. Wait for OK before the next feature.
       non-destructive (applied on the fly in playback + export); minimal CI at Feature 0,
       export before fades and spectrogram.
 - [ ] Step 4 — features
-  - [ ] 0 — Foundations + minimal CI (`audio.Buffer`, `testsignal`, Actions: test/vet/lint/type-check)
+  - [x] 0 — Foundations + minimal CI (`audio.Buffer`, `testsignal`, Actions: test/vet/lint/type-check)
+        (2026-12-07; Buffer, newBuffer validation and MultiTone coded by Marouane)
   - [ ] 1 — Open WAV: own decoder, Open button + drag-and-drop, file info, error messages
   - [ ] 2 — MP3 + FLAC decoding behind the same `Open()`, sniffing, corrupt-file handling
   - [ ] 3 — Waveform: peak pyramid, canvas, zoom/scroll, high-DPI

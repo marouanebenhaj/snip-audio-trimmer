@@ -1,0 +1,10 @@
+# Store and check out text files with LF everywhere (also on Windows),
+# so gofmt and diffs behave the same locally and in CI.
+* text=auto eol=lf
+
+*.png   binary
+*.ico   binary
+*.woff2 binary
+*.wav   binary
+*.flac  binary
+*.mp3   binary

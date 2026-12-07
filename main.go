@@ -2,6 +2,7 @@ package main
 
 import (
 	"embed"
+	"log"
 
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
@@ -12,25 +13,33 @@ import (
 var assets embed.FS
 
 func main() {
-	// Create an instance of the app structure
 	app := NewApp()
 
-	// Create application with options
 	err := wails.Run(&options.App{
-		Title:  "snip",
-		Width:  1024,
-		Height: 768,
+		Title:     "Snip",
+		Width:     1100,
+		Height:    720,
+		MinWidth:  720,
+		MinHeight: 480,
 		AssetServer: &assetserver.Options{
 			Assets: assets,
 		},
-		BackgroundColour: &options.RGBA{R: 27, G: 38, B: 54, A: 1},
-		OnStartup:        app.startup,
-		Bind: []interface{}{
+		// Same colour as --bg in frontend/src/style.css, so there is no
+		// flash of a different colour while the page loads.
+		BackgroundColour: &options.RGBA{R: 15, G: 17, B: 21, A: 255},
+		// Native drag-and-drop: the frontend receives real Windows paths.
+		// The webview's own drop handling is off, so a dropped file can't
+		// replace the app page.
+		DragAndDrop: &options.DragAndDrop{
+			EnableFileDrop:     true,
+			DisableWebViewDrop: true,
+		},
+		OnStartup: app.startup,
+		Bind: []any{
 			app,
 		},
 	})
-
 	if err != nil {
-		println("Error:", err.Error())
+		log.Fatal(err)
 	}
 }

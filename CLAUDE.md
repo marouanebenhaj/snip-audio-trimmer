@@ -63,7 +63,8 @@ G. Wait for OK before the next feature.
 - [ ] Step 4 — features
   - [x] 0 — Foundations + minimal CI (`audio.Buffer`, `testsignal`, Actions: test/vet/lint/type-check)
         (2026-12-07; Buffer, newBuffer validation and MultiTone coded by Marouane)
-  - [ ] 1 — Open WAV: own decoder, Open button + drag-and-drop, file info, error messages
+  - [x] 1 — Open WAV: own decoder, Open button + drag-and-drop, file info, error messages
+        (2026-12-07; WAV decoder + Open() coded by Marouane; truncated data loads with a warning)
   - [ ] 2 — MP3 + FLAC decoding behind the same `Open()`, sniffing, corrupt-file handling
   - [ ] 3 — Waveform: peak pyramid, canvas, zoom/scroll, high-DPI
   - [ ] 4 — Selection: drag, handles, exact `mm:ss.mmm` inputs

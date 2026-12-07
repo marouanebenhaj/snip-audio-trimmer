@@ -39,6 +39,10 @@ jobs:
         working-directory: frontend
         run: npm run typecheck
 
+      - name: Frontend tests
+        working-directory: frontend
+        run: npm test
+
       # main.go embeds frontend/dist, so it must exist before go vet/build.
       - name: Frontend build
         working-directory: frontend

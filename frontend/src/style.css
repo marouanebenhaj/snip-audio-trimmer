@@ -1,26 +1,436 @@
-html {
-    background-color: rgba(27, 38, 54, 1);
-    text-align: center;
-    color: white;
+/* ---------- Design tokens ---------- */
+
+:root {
+  --bg: #0f1115; /* also BackgroundColour in main.go */
+  --surface: #161a21;
+  --surface-2: #1c212a;
+  --border: #272d38;
+  --border-strong: #3a4252;
+  --text: #e7e9ee;
+  --muted: #8d95a8;
+  --accent: #5ad1c3;
+  --accent-ink: #062320;
+  --danger: #f07178;
+  --danger-bg: #2a1518;
+  --warning: #f2b84b;
+  --warning-bg: #2a2214;
+
+  --radius: 10px;
+  --font: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --mono: 'Cascadia Mono', 'Cascadia Code', Consolas, monospace;
+
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
 }
 
 body {
-    margin: 0;
-    color: white;
-    font-family: "Nunito", -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto",
-    "Oxygen", "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue",
-    sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.5 var(--font);
+  -webkit-font-smoothing: antialiased;
+  user-select: none; /* a desktop app, not a web page */
 }
 
-@font-face {
-    font-family: "Nunito";
-    font-style: normal;
-    font-weight: 400;
-    src: local(""),
-    url("assets/fonts/nunito-v16-latin-regular.woff2") format("woff2");
+h1,
+p,
+dl,
+dd {
+  margin: 0;
 }
 
-#app {
-    height: 100vh;
-    text-align: center;
+/* ---------- App shell ---------- */
+
+.app {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100%;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 24px;
+  overflow: auto;
+}
+
+/* ---------- Top bar ---------- */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 52px;
+  padding: 0 16px 0 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand__mark {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.brand__name {
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: 0.01em;
+}
+
+.topbar__status {
+  flex: 1;
+  min-width: 0;
+  color: var(--muted);
+}
+
+.opening {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  /* Quick opens finish before this fades in, so they don't flicker. */
+  animation: fade-in 150ms ease 200ms both;
+}
+
+.spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--border-strong);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+/* ---------- Buttons ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.btn:hover:not(:disabled) {
+  border-color: var(--muted);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.btn--primary {
+  height: 40px;
+  padding: 0 18px;
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.btn--primary:hover:not(:disabled) {
+  border-color: transparent;
+  filter: brightness(1.08);
+}
+
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.icon-btn:hover {
+  background: rgb(255 255 255 / 0.08);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---------- Empty state ---------- */
+
+.empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 360px;
+  padding: 48px 24px;
+  border: 2px dashed var(--border);
+  border-radius: 16px;
+  text-align: center;
+}
+
+.empty__icon {
+  display: grid;
+  place-items: center;
+  width: 80px;
+  height: 80px;
+  margin-bottom: 8px;
+  border-radius: 20px;
+  background: var(--surface-2);
+  color: var(--accent);
+}
+
+.empty__title {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.empty__text {
+  max-width: 380px;
+  margin-bottom: 8px;
+  color: var(--muted);
+}
+
+.empty__hint {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* ---------- File panel ---------- */
+
+.file {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.file__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.file__names {
+  min-width: 0;
+}
+
+.file__name,
+.file__path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file__name {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.file__path {
+  color: var(--muted);
+  font: 12px/1.6 var(--mono);
+  user-select: text;
+}
+
+.file__duration {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+}
+
+.file__duration-label,
+.stat__label {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.file__duration-value {
+  font: 600 28px/1.2 var(--mono);
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)); /* 6 stats → 2 even rows */
+  gap: 10px;
+}
+
+@media (max-width: 640px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.stat {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.stat__value {
+  font-size: 15px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Banners ---------- */
+
+.banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 12px 12px 14px;
+  border: 1px solid;
+  border-radius: var(--radius);
+}
+
+.banner--error {
+  border-color: rgb(240 113 120 / 0.4);
+  background: var(--danger-bg);
+}
+
+.banner--error .banner__icon {
+  color: var(--danger);
+}
+
+.banner--warning {
+  border-color: rgb(242 184 75 / 0.35);
+  background: var(--warning-bg);
+}
+
+.banner--warning .banner__icon {
+  color: var(--warning);
+}
+
+.banner__icon {
+  display: flex;
+  padding-top: 1px;
+}
+
+.banner__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.banner__title {
+  font-weight: 600;
+}
+
+.banner__text {
+  color: #c9ced9;
+}
+
+.banner__details {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.banner__details summary {
+  cursor: pointer;
+}
+
+.banner__details code {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--mono);
+  word-break: break-all;
+  user-select: text;
+}
+
+/* ---------- Drag-and-drop overlay ---------- */
+
+.drop-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(15 17 21 / 0.82);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+
+/* Wails adds this class to the drop target while a file hovers over it. */
+.app.wails-drop-target-active .drop-overlay {
+  opacity: 1;
+}
+
+.drop-overlay__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 40px 56px;
+  border: 2px dashed var(--accent);
+  border-radius: 18px;
+  color: var(--accent);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* ---------- Animations ---------- */
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -1,28 +1,33 @@
-import {useState, type ChangeEvent} from 'react';
-import logo from './assets/images/logo-universal.png';
-import './App.css';
-import {Greet} from "../wailsjs/go/main/App";
+import type { CSSProperties } from 'react'
+import { EmptyState } from './components/EmptyState'
+import { ErrorBanner } from './components/ErrorBanner'
+import { FileInfoPanel } from './components/FileInfoPanel'
+import { WaveIcon } from './components/Icons'
+import { TopBar } from './components/TopBar'
+import { useAudioFile } from './hooks/useAudioFile'
 
-function App() {
-    const [resultText, setResultText] = useState("Please enter your name below 👇");
-    const [name, setName] = useState('');
-    const updateName = (e: ChangeEvent<HTMLInputElement>) => setName(e.target.value);
-    const updateResultText = (result: string) => setResultText(result);
+export default function App() {
+  const { file, openingName, error, chooseFile, dismissError } = useAudioFile()
+  const busy = openingName !== null
 
-    function greet() {
-        Greet(name).then(updateResultText);
-    }
+  return (
+    // The whole window is a drop target. While a file is dragged over it,
+    // Wails adds the class `wails-drop-target-active`, and CSS shows the
+    // overlay (see .drop-overlay in style.css).
+    <div className="app" style={{ '--wails-drop-target': 'drop' } as CSSProperties}>
+      <TopBar openingName={openingName} showOpen={file !== null} onChoose={chooseFile} />
 
-    return (
-        <div id="App">
-            <img src={logo} id="logo" alt="logo"/>
-            <div id="result" className="result">{resultText}</div>
-            <div id="input" className="input-box">
-                <input id="name" className="input" onChange={updateName} autoComplete="off" name="input" type="text"/>
-                <button className="btn" onClick={greet}>Greet</button>
-            </div>
+      <main className="main">
+        {error && <ErrorBanner error={error} onDismiss={dismissError} />}
+        {file ? <FileInfoPanel file={file} /> : <EmptyState onChoose={chooseFile} busy={busy} />}
+      </main>
+
+      <div className="drop-overlay" aria-hidden="true">
+        <div className="drop-overlay__card">
+          <WaveIcon size={40} />
+          <span>Drop to open</span>
         </div>
-    )
+      </div>
+    </div>
+  )
 }
-
-export default App

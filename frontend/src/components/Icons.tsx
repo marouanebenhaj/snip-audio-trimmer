@@ -67,3 +67,30 @@ export function CloseIcon(props: IconProps) {
     </Svg>
   )
 }
+
+export function ZoomInIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle cx="10.5" cy="10.5" r="6.5" />
+      <path d="M15.5 15.5 20 20M10.5 7.5v6M7.5 10.5h6" />
+    </Svg>
+  )
+}
+
+export function ZoomOutIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle cx="10.5" cy="10.5" r="6.5" />
+      <path d="M15.5 15.5 20 20M7.5 10.5h6" />
+    </Svg>
+  )
+}
+
+/** Two arrows pointing outwards: "fit the whole file". */
+export function FitIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M3 12h18M3 12l3.5-3.5M3 12l3.5 3.5M21 12l-3.5-3.5M21 12l-3.5 3.5M3 5v14M21 5v14" />
+    </Svg>
+  )
+}

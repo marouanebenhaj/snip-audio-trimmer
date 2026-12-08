@@ -68,7 +68,9 @@ G. Wait for OK before the next feature.
   - [x] 2 — MP3 + FLAC decoding behind the same `Open()`, sniffing, corrupt-file handling
         (2026-12-08; MP3 + FLAC decoders and sniffing coded by Marouane; damaged/cut-off files load
         with a warning; known limits: ID3-prefixed FLAC, 32-bit FLAC, MP3 encoder delay)
-  - [ ] 3 — Waveform: peak pyramid, canvas, zoom/scroll, high-DPI
+  - [x] 3 — Waveform: peak pyramid, canvas, zoom/scroll, high-DPI
+        (2026-12-08; Peaks stubs by Marouane, backend + frontend by Claude at his request; int8 peaks
+        over JSON, one column per device px, Ctrl+wheel zoom at mouse, overview strip)
   - [ ] 4 — Selection: drag, handles, exact `mm:ss.mmm` inputs
   - [ ] 5 — Playback: oto, play/pause, play selection, loop, playhead, click to seek
   - [ ] 6 — Export WAV / FLAC / MP3 (ffmpeg on PATH) with options, progress, cancel (MVP)

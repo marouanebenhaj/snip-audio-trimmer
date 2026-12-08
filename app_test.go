@@ -1,14 +1,20 @@
 package main
 
 import (
+	"encoding/binary"
+	"encoding/json"
 	"fmt"
 	"io/fs"
+	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/marouanebenhaj/snip-audio-trimmer/internal/audio"
 	"github.com/marouanebenhaj/snip-audio-trimmer/internal/audio/decode"
+	"github.com/marouanebenhaj/snip-audio-trimmer/internal/audio/testsignal"
 	"github.com/marouanebenhaj/snip-audio-trimmer/internal/session"
 )
 
@@ -94,5 +100,136 @@ func TestSupportedNames(t *testing.T) {
 	got := explain("x.ogg", fmt.Errorf("%w: unknown file type", decode.ErrUnsupported))
 	if !strings.Contains(got.Detail, "WAV, FLAC and MP3") {
 		t.Errorf("unsupported message %q doesn't list the formats", got.Detail)
+	}
+}
+
+// openTone writes a 1-second 16-bit stereo WAV (a 440 Hz sine at half
+// volume) and opens it in a's session.
+func openTone(t *testing.T, a *App) {
+	t.Helper()
+	src := testsignal.Sine(440, 0.5, 48000, 2, time.Second)
+	var data []byte
+	for _, s := range src.Samples {
+		data = binary.LittleEndian.AppendUint16(data, uint16(int16(s*32767)))
+	}
+	var b []byte
+	b = append(b, "RIFF"...)
+	b = binary.LittleEndian.AppendUint32(b, uint32(36+len(data)))
+	b = append(b, "WAVEfmt "...)
+	b = binary.LittleEndian.AppendUint32(b, 16)
+	b = binary.LittleEndian.AppendUint16(b, 1) // PCM
+	b = binary.LittleEndian.AppendUint16(b, 2)
+	b = binary.LittleEndian.AppendUint32(b, 48000)
+	b = binary.LittleEndian.AppendUint32(b, 48000*4)
+	b = binary.LittleEndian.AppendUint16(b, 4)
+	b = binary.LittleEndian.AppendUint16(b, 16)
+	b = append(b, "data"...)
+	b = binary.LittleEndian.AppendUint32(b, uint32(len(data)))
+	b = append(b, data...)
+
+	path := filepath.Join(t.TempDir(), "tone.wav")
+	if err := os.WriteFile(path, b, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.OpenPath(path); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestWaveform(t *testing.T) {
+	a := NewApp()
+	openTone(t, a)
+
+	w, err := a.Waveform(0, 48000, 1000)
+	if err != nil {
+		t.Fatalf("Waveform() error = %v", err)
+	}
+	if w.Start != 0 || w.End != 48000 || w.Columns != 1000 {
+		t.Errorf("Start, End, Columns = %d, %d, %d; want 0, 48000, 1000", w.Start, w.End, w.Columns)
+	}
+	if len(w.Channels) != 2 {
+		t.Fatalf("got %d channels, want 2", len(w.Channels))
+	}
+	for ch, c := range w.Channels {
+		if len(c) != 2*1000 {
+			t.Fatalf("channel %d has %d values, want 2 per column (2000)", ch, len(c))
+		}
+		for i := 0; i < len(c); i += 2 {
+			if c[i] > c[i+1] {
+				t.Fatalf("channel %d, column %d: min %d > max %d", ch, i/2, c[i], c[i+1])
+			}
+		}
+		// 48 frames per column, a 440 Hz sine at 0.5: every column holds
+		// part of a cycle; the loudest columns reach about ±0.5 · 127 ≈ ±64.
+		if lo, hi := slices.Min(c), slices.Max(c); lo < -65 || lo > -62 || hi < 62 || hi > 65 {
+			t.Errorf("channel %d spans %d…%d, want about -64…64", ch, lo, hi)
+		}
+	}
+}
+
+func TestWaveformFewerFramesThanColumns(t *testing.T) {
+	a := NewApp()
+	openTone(t, a)
+	w, err := a.Waveform(100, 110, 500)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if w.Columns != 10 || len(w.Channels[0]) != 20 {
+		t.Errorf("Columns = %d with %d values, want 10 columns (20 values)", w.Columns, len(w.Channels[0]))
+	}
+}
+
+func TestWaveformErrors(t *testing.T) {
+	a := NewApp()
+	if _, err := a.Waveform(0, 100, 10); err == nil {
+		t.Error("no file open: want an error")
+	}
+	openTone(t, a)
+	for _, tt := range []struct{ start, end, columns int }{
+		{-1, 100, 10},     // before the start
+		{0, 48001, 10},    // past the end
+		{500, 500, 10},    // empty
+		{600, 500, 10},    // reversed
+		{0, 100, 0},       // no columns
+		{0, 48000, 16385}, // too many columns
+	} {
+		if _, err := a.Waveform(tt.start, tt.end, tt.columns); err == nil {
+			t.Errorf("Waveform(%d, %d, %d): want an error", tt.start, tt.end, tt.columns)
+		}
+	}
+}
+
+func TestToInt8(t *testing.T) {
+	for _, tt := range []struct {
+		in   float32
+		want int8
+	}{
+		{0, 0},
+		{1, 127},
+		{-1, -127},
+		{0.5, 64}, // 63.5 rounds away from zero
+		{-0.5, -64},
+		{0.004, 1}, // 0.508
+		{0.003, 0}, // 0.381
+		{1.5, 127}, // float WAVs can exceed ±1: clipped
+		{-3, -127},
+	} {
+		if got := toInt8(tt.in); got != tt.want {
+			t.Errorf("toInt8(%v) = %d, want %d", tt.in, got, tt.want)
+		}
+	}
+}
+
+// The frontend reads the peaks as arrays of numbers. ([]int8 marshals to
+// [-64,64,…]; a []byte/[]uint8 field would become a base64 string.)
+func TestWaveformJSON(t *testing.T) {
+	w := WaveformData{Start: 0, End: 2, Columns: 1, Channels: [][]int8{{-64, 64}}}
+	got, err := json.Marshal(w)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `{"start":0,"end":2,"columns":1,"channels":[[-64,64]]}`
+	if string(got) != want {
+		t.Errorf("JSON = %s, want %s", got, want)
 	}
 }

@@ -32,6 +32,24 @@ export namespace main {
 	        this.truncated = source["truncated"];
 	    }
 	}
+	export class WaveformData {
+	    start: number;
+	    end: number;
+	    columns: number;
+	    channels: number[][];
+	
+	    static createFrom(source: any = {}) {
+	        return new WaveformData(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.start = source["start"];
+	        this.end = source["end"];
+	        this.columns = source["columns"];
+	        this.channels = source["channels"];
+	    }
+	}
 
 }
 

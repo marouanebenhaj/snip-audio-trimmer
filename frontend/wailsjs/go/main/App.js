@@ -9,3 +9,7 @@ export function ChooseFile() {
 export function OpenPath(arg1) {
   return window['go']['main']['App']['OpenPath'](arg1);
 }
+
+export function Waveform(arg1, arg2, arg3) {
+  return window['go']['main']['App']['Waveform'](arg1, arg2, arg3);
+}

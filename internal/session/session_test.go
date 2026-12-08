@@ -139,3 +139,23 @@ func TestConcurrentUse(t *testing.T) {
 	}
 	wg.Wait()
 }
+
+func TestOpenBuildsPeaks(t *testing.T) {
+	path, _ := writeWAV(t, "tone.wav", 2)
+	var s session.Session
+	f, err := s.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f.Peaks == nil {
+		t.Fatal("File.Peaks is nil after Open")
+	}
+	if f.Peaks.Frames() != f.Buffer.Frames() || f.Peaks.Channels() != 2 {
+		t.Errorf("Peaks has %d frames / %d ch, want %d / 2", f.Peaks.Frames(), f.Peaks.Channels(), f.Buffer.Frames())
+	}
+	// The tone peaks at about ±0.5 (written as 16-bit, so not exactly).
+	mm := f.Peaks.Range(0, 0, f.Buffer.Frames())
+	if mm.Max < 0.49 || mm.Max > 0.51 || mm.Min > -0.49 || mm.Min < -0.51 {
+		t.Errorf("whole-file peak = %+v, want about ±0.5", mm)
+	}
+}

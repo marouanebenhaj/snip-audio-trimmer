@@ -4,6 +4,7 @@ import { ErrorBanner } from './components/ErrorBanner'
 import { FileInfoPanel } from './components/FileInfoPanel'
 import { WaveIcon } from './components/Icons'
 import { TopBar } from './components/TopBar'
+import { Waveform } from './components/Waveform'
 import { useAudioFile } from './hooks/useAudioFile'
 
 export default function App() {
@@ -17,9 +18,17 @@ export default function App() {
     <div className="app" style={{ '--wails-drop-target': 'drop' } as CSSProperties}>
       <TopBar openingName={openingName} showOpen={file !== null} onChoose={chooseFile} />
 
-      <main className="main">
+      <main className={file ? 'main main--file' : 'main'}>
         {error && <ErrorBanner error={error} onDismiss={dismissError} />}
-        {file ? <FileInfoPanel file={file} /> : <EmptyState onChoose={chooseFile} busy={busy} />}
+        {file ? (
+          <>
+            <FileInfoPanel file={file} />
+            {/* key: a different file gets a fresh view and fresh peaks */}
+            <Waveform key={`${file.path}|${file.sizeBytes}|${file.frames}`} file={file} />
+          </>
+        ) : (
+          <EmptyState onChoose={chooseFile} busy={busy} />
+        )}
       </main>
 
       <div className="drop-overlay" aria-hidden="true">

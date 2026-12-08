@@ -70,6 +70,15 @@ dd {
   overflow: auto;
 }
 
+/* With a file open, the waveform wants the whole window: no max width,
+   and the page itself doesn't scroll (the waveform scrolls in time). */
+.main--file {
+  max-width: none;
+  overflow: hidden;
+  padding: 16px;
+  gap: 12px;
+}
+
 /* ---------- Top bar ---------- */
 
 .topbar {
@@ -178,8 +187,13 @@ dd {
   cursor: pointer;
 }
 
-.icon-btn:hover {
+.icon-btn:hover:not(:disabled) {
   background: rgb(255 255 255 / 0.08);
+}
+
+.icon-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 
 :focus-visible {
@@ -314,6 +328,113 @@ dd {
   font-size: 15px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
+}
+
+/* Above the waveform the panel is a compact header: six stats in one row. */
+.main--file .file {
+  flex-shrink: 0;
+  gap: 12px;
+  padding: 14px 16px;
+}
+
+.main--file .file__name {
+  font-size: 17px;
+}
+
+.main--file .file__duration-value {
+  font-size: 22px;
+}
+
+.main--file .stats {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.main--file .stat {
+  padding: 6px 10px;
+}
+
+@media (max-width: 900px) {
+  .main--file .stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Waveform ---------- */
+
+.wave {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 240px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.wave__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.wave__buttons {
+  display: flex;
+  gap: 2px;
+}
+
+.wave__readout {
+  display: flex;
+  gap: 20px;
+  color: var(--muted);
+  font: 12px/1 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.wave__cursor {
+  color: var(--text);
+}
+
+/* The canvas fills its box; the box's size (not the canvas's) is what
+   useCanvasSize measures, so setting the bitmap size can't feed back. */
+.wave__canvas {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: var(--bg);
+}
+
+.wave__canvas canvas,
+.overview canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.overview {
+  position: relative;
+  flex-shrink: 0;
+  height: 44px;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+  cursor: pointer;
+  touch-action: none; /* pointer drags, not touch scrolling */
+}
+
+.overview__box {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border: 1px solid var(--accent);
+  border-radius: 2px;
+  background: rgb(90 209 195 / 0.14);
+  pointer-events: none;
 }
 
 /* ---------- Banners ---------- */

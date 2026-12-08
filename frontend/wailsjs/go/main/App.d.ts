@@ -5,3 +5,5 @@ import {main} from '../models';
 export function ChooseFile():Promise<string>;
 
 export function OpenPath(arg1:string):Promise<main.FileInfo>;
+
+export function Waveform(arg1:number,arg2:number,arg3:number):Promise<main.WaveformData>;

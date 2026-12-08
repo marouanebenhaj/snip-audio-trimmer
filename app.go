@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"math"
 	"path/filepath"
 	"strings"
 	"time"
@@ -165,4 +166,54 @@ func explain(name string, err error) userError {
 	default:
 		return userError{"Couldn't open file", fmt.Sprintf("Something went wrong while reading %q.", name), tech}
 	}
+}
+
+// maxWaveformColumns caps one Waveform request (an 8K screen is 7680
+// device pixels wide).
+const maxWaveformColumns = 16384
+
+// WaveformData is the waveform of frames [Start, End) of the open file,
+// split into Columns columns. For each channel, Channels holds the min and
+// max of every column as int8 (-127 to 127): min0, max0, min1, max1, …
+type WaveformData struct {
+	Start    int      `json:"start"`
+	End      int      `json:"end"`
+	Columns  int      `json:"columns"`
+	Channels [][]int8 `json:"channels"`
+}
+
+// Waveform returns the min/max peaks of frames [start, end) in at most
+// columns columns (fewer if the range has fewer frames).
+//
+// The arguments are checked strictly (an out-of-range request is a
+// frontend bug, better caught than silently clamped). Start and End are
+// echoed back so the frontend can match an answer to its request.
+func (a *App) Waveform(start, end, columns int) (WaveformData, error) {
+	f, ok := a.session.Current()
+	if !ok {
+		return WaveformData{}, errors.New("waveform: no file open")
+	}
+	if start < 0 || end > f.Peaks.Frames() || start >= end {
+		return WaveformData{}, fmt.Errorf("waveform: range %d–%d is not inside 0–%d", start, end, f.Peaks.Frames())
+	}
+	if columns < 1 || columns > maxWaveformColumns {
+		return WaveformData{}, fmt.Errorf("waveform: %d columns, want 1 to %d", columns, maxWaveformColumns)
+	}
+
+	cols := f.Peaks.Columns(start, end, columns)
+	data := WaveformData{Start: start, End: end, Columns: len(cols[0]), Channels: make([][]int8, len(cols))}
+	for ch, c := range cols {
+		out := make([]int8, 0, 2*len(c))
+		for _, mm := range c {
+			out = append(out, toInt8(mm.Min), toInt8(mm.Max))
+		}
+		data.Channels[ch] = out
+	}
+	return data, nil
+}
+
+// toInt8 maps a sample in [-1, 1] to -127…127, rounding to nearest.
+// Louder samples (float WAVs can go past ±1) are clipped.
+func toInt8(v float32) int8 {
+	return int8(math.Round(math.Max(-127, math.Min(127, float64(v)*127))))
 }

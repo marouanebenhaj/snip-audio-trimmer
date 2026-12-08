@@ -11,6 +11,7 @@ import (
 
 	"github.com/marouanebenhaj/snip-audio-trimmer/internal/audio"
 	"github.com/marouanebenhaj/snip-audio-trimmer/internal/audio/decode"
+	"github.com/marouanebenhaj/snip-audio-trimmer/internal/audio/dsp"
 )
 
 // File is an opened audio file: where it came from and its decoded audio.
@@ -19,6 +20,7 @@ type File struct {
 	Size   int64 // bytes on disk
 	Info   decode.Info
 	Buffer *audio.Buffer
+	Peaks  *dsp.Peaks // min/max pyramid over Buffer, for the waveform
 }
 
 // Session is the currently open file. The zero value is an empty session,
@@ -42,7 +44,10 @@ func (s *Session) Open(path string) (File, error) {
 		return File{}, err
 	}
 
-	f := &File{Path: path, Size: st.Size(), Info: info, Buffer: buf}
+	// Build the waveform pyramid before taking the lock: requests for the
+	// previous file aren't blocked meanwhile. Peaks never changes after
+	// this, so readers need no lock.
+	f := &File{Path: path, Size: st.Size(), Info: info, Buffer: buf, Peaks: dsp.BuildPeaks(buf)}
 	s.mu.Lock()
 	s.file = f
 	s.mu.Unlock()

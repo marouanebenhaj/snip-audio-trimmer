@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/marouanebenhaj/snip-audio-trimmer/internal/audio/decode"
 )
@@ -104,5 +105,17 @@ func TestOpenUnknownStillUnsupported(t *testing.T) {
 		if !errors.Is(err, decode.ErrUnsupported) {
 			t.Errorf("Open(% x) error = %v, want ErrUnsupported", data, err)
 		}
+	}
+}
+
+func TestOpenFLAC(t *testing.T) {
+	f := newTestFLAC(t, 2, 24, 48000, 200*time.Millisecond)
+	// Saved as .mp3 on purpose: Open must look at the content.
+	b, info, err := decode.Open(writeTemp(t, "really-a-flac.mp3", f.data))
+	if err != nil {
+		t.Fatalf("Open() error = %v", err)
+	}
+	if info.Format != "FLAC" || b.Channels != 2 || info.BitDepth != 24 {
+		t.Errorf("got %s / %d ch / %d-bit, want FLAC / 2 ch / 24-bit", info.Format, b.Channels, info.BitDepth)
 	}
 }

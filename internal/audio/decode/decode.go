@@ -39,12 +39,18 @@ type format struct {
 // formats is checked in order: strong signatures first.
 var formats = []format{
 	{"WAV", isWAV, DecodeWAV},
+	{"FLAC", isFLAC, DecodeFLAC},
 	{"MP3", isMP3, DecodeMP3}, // last: weakest signature
 }
 
 // isWAV reports whether head starts with a RIFF/WAVE header.
 func isWAV(head []byte) bool {
 	return len(head) >= 12 && string(head[0:4]) == "RIFF" && string(head[8:12]) == "WAVE"
+}
+
+// isFLAC reports whether head starts with the FLAC stream marker.
+func isFLAC(head []byte) bool {
+	return len(head) >= 4 && string(head[0:4]) == "fLaC"
 }
 
 // isMP3 reports whether head starts with an ID3v2 tag or a valid

@@ -72,3 +72,37 @@ func TestOpenErrors(t *testing.T) {
 		})
 	}
 }
+
+func TestOpenMP3(t *testing.T) {
+	tests := []struct {
+		name     string
+		file     string
+		channels int
+	}{
+		{"starts with an ID3 tag", "sine-mono.mp3", 1},
+		{"starts with a frame", "sine-stereo.mp3", 2},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			// Saved as .wav on purpose: Open must look at the content.
+			path := writeTemp(t, "really-an-mp3.wav", readTestdata(t, tt.file))
+			b, info, err := decode.Open(path)
+			if err != nil {
+				t.Fatalf("Open() error = %v", err)
+			}
+			if info.Format != "MP3" || b.Channels != tt.channels {
+				t.Errorf("got format %q / %d ch, want MP3 / %d ch", info.Format, b.Channels, tt.channels)
+			}
+		})
+	}
+}
+
+func TestOpenUnknownStillUnsupported(t *testing.T) {
+	// An 0xFF byte alone must not be mistaken for an MP3 frame.
+	for _, data := range [][]byte{{0xFF}, {0xFF, 0xFB}, []byte("\xff\xd8\xff\xe0JFIF")} {
+		_, _, err := decode.Open(writeTemp(t, "file.bin", data))
+		if !errors.Is(err, decode.ErrUnsupported) {
+			t.Errorf("Open(% x) error = %v, want ErrUnsupported", data, err)
+		}
+	}
+}

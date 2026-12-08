@@ -74,6 +74,7 @@ type audioType struct {
 // content, so the patterns only help the user find files in the picker.
 var audioTypes = []audioType{
 	{"WAV", []string{"*.wav", "*.wave"}},
+	{"FLAC", []string{"*.flac"}},
 	{"MP3", []string{"*.mp3"}},
 }
 
@@ -97,7 +98,7 @@ func fileFilters() []runtime.FileFilter {
 	return append(filters, runtime.FileFilter{DisplayName: "All files (*.*)", Pattern: "*.*"})
 }
 
-// supportedNames is "WAV and MP3" (or "WAV, MP3 and FLAC"), for messages.
+// supportedNames lists the audio types for messages, e.g. "WAV, FLAC and MP3".
 func supportedNames() string {
 	names := make([]string, len(audioTypes))
 	for i, t := range audioTypes {

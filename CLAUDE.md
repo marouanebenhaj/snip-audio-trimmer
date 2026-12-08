@@ -65,7 +65,9 @@ G. Wait for OK before the next feature.
         (2026-12-07; Buffer, newBuffer validation and MultiTone coded by Marouane)
   - [x] 1 — Open WAV: own decoder, Open button + drag-and-drop, file info, error messages
         (2026-12-07; WAV decoder + Open() coded by Marouane; truncated data loads with a warning)
-  - [ ] 2 — MP3 + FLAC decoding behind the same `Open()`, sniffing, corrupt-file handling
+  - [x] 2 — MP3 + FLAC decoding behind the same `Open()`, sniffing, corrupt-file handling
+        (2026-12-08; MP3 + FLAC decoders and sniffing coded by Marouane; damaged/cut-off files load
+        with a warning; known limits: ID3-prefixed FLAC, 32-bit FLAC, MP3 encoder delay)
   - [ ] 3 — Waveform: peak pyramid, canvas, zoom/scroll, high-DPI
   - [ ] 4 — Selection: drag, handles, exact `mm:ss.mmm` inputs
   - [ ] 5 — Playback: oto, play/pause, play selection, loop, playhead, click to seek

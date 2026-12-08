@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io/fs"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
@@ -54,16 +55,58 @@ type FileInfo struct {
 // calls OpenPath, the same way it does for drag-and-drop.
 func (a *App) ChooseFile() (string, error) {
 	path, err := runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{
-		Title: "Open audio file",
-		Filters: []runtime.FileFilter{
-			{DisplayName: "WAV audio (*.wav)", Pattern: "*.wav;*.wave"},
-			{DisplayName: "All files (*.*)", Pattern: "*.*"},
-		},
+		Title:   "Open audio file",
+		Filters: fileFilters(),
 	})
 	if err != nil {
 		return "", userError{"Couldn't show the file dialog", "Please try again.", err.Error()}
 	}
 	return path, nil
+}
+
+// audioType is a file type Snip can open, as shown in the file picker.
+type audioType struct {
+	name     string
+	patterns []string
+}
+
+// audioTypes lists the formats decode.Open supports. Files are sniffed by
+// content, so the patterns only help the user find files in the picker.
+var audioTypes = []audioType{
+	{"WAV", []string{"*.wav", "*.wave"}},
+	{"MP3", []string{"*.mp3"}},
+}
+
+// fileFilters builds the picker's filters: all audio types together
+// first (the default), then one per type, then all files.
+func fileFilters() []runtime.FileFilter {
+	var all []string
+	var perType []runtime.FileFilter
+	for _, t := range audioTypes {
+		all = append(all, t.patterns...)
+		perType = append(perType, runtime.FileFilter{
+			DisplayName: fmt.Sprintf("%s audio (%s)", t.name, strings.Join(t.patterns, ", ")),
+			Pattern:     strings.Join(t.patterns, ";"),
+		})
+	}
+	filters := []runtime.FileFilter{{
+		DisplayName: fmt.Sprintf("All audio (%s)", strings.Join(all, ", ")),
+		Pattern:     strings.Join(all, ";"),
+	}}
+	filters = append(filters, perType...)
+	return append(filters, runtime.FileFilter{DisplayName: "All files (*.*)", Pattern: "*.*"})
+}
+
+// supportedNames is "WAV and MP3" (or "WAV, MP3 and FLAC"), for messages.
+func supportedNames() string {
+	names := make([]string, len(audioTypes))
+	for i, t := range audioTypes {
+		names[i] = t.name
+	}
+	if len(names) == 1 {
+		return names[0]
+	}
+	return strings.Join(names[:len(names)-1], ", ") + " and " + names[len(names)-1]
 }
 
 // OpenPath decodes the file at path and makes it the open file.
@@ -115,9 +158,9 @@ func explain(name string, err error) userError {
 	case errors.Is(err, fs.ErrPermission):
 		return userError{"No permission", fmt.Sprintf("Snip isn't allowed to read %q.", name), tech}
 	case errors.Is(err, decode.ErrUnsupported):
-		return userError{"Unsupported file", fmt.Sprintf("Snip can't open %q. It opens WAV files (PCM 8/16/24/32-bit and 32/64-bit float).", name), tech}
+		return userError{"Unsupported file", fmt.Sprintf("Snip can't open %q. It opens %s files.", name, supportedNames()), tech}
 	case errors.Is(err, decode.ErrCorrupt):
-		return userError{"Damaged file", fmt.Sprintf("%q looks like a WAV file, but it is damaged and can't be read.", name), tech}
+		return userError{"Damaged file", fmt.Sprintf("%q is damaged and can't be read.", name), tech}
 	default:
 		return userError{"Couldn't open file", fmt.Sprintf("Something went wrong while reading %q.", name), tech}
 	}

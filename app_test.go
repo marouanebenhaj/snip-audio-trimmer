@@ -67,3 +67,31 @@ func TestNewFileInfo(t *testing.T) {
 		t.Errorf("newFileInfo() =\n%+v\nwant\n%+v", got, want)
 	}
 }
+
+func TestFileFilters(t *testing.T) {
+	got := fileFilters()
+	want := []string{
+		"All audio (*.wav, *.wave, *.mp3)|*.wav;*.wave;*.mp3",
+		"WAV audio (*.wav, *.wave)|*.wav;*.wave",
+		"MP3 audio (*.mp3)|*.mp3",
+		"All files (*.*)|*.*",
+	}
+	if len(got) != len(want) {
+		t.Fatalf("got %d filters, want %d: %+v", len(got), len(want), got)
+	}
+	for i, f := range got {
+		if s := f.DisplayName + "|" + f.Pattern; s != want[i] {
+			t.Errorf("filter %d = %q, want %q", i, s, want[i])
+		}
+	}
+}
+
+func TestSupportedNames(t *testing.T) {
+	if got := supportedNames(); got != "WAV and MP3" {
+		t.Errorf("supportedNames() = %q, want %q", got, "WAV and MP3")
+	}
+	got := explain("x.ogg", fmt.Errorf("%w: unknown file type", decode.ErrUnsupported))
+	if !strings.Contains(got.Detail, "WAV and MP3") {
+		t.Errorf("unsupported message %q doesn't list the formats", got.Detail)
+	}
+}

@@ -47,10 +47,10 @@ export function FileInfoPanel({ file }: Props) {
             <WarningIcon />
           </span>
           <div className="banner__body">
-            <p className="banner__title">This file is truncated</p>
+            <p className="banner__title">Only part of this file could be read</p>
             <p className="banner__text">
-              It ends earlier than its header says, so only the audio that is actually there was loaded. This often
-              happens when a recording or download was interrupted.
+              The file ends early or is damaged partway through, so only the audio before that point was loaded. This
+              often happens when a recording or download was interrupted.
             </p>
           </div>
         </div>

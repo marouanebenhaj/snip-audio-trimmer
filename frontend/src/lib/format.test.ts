@@ -51,6 +51,9 @@ describe('formatBitDepth', () => {
     expect(formatBitDepth(16, 'PCM')).toBe('16-bit')
     expect(formatBitDepth(32, 'IEEE float')).toBe('32-bit float')
   })
+  it('shows lossy formats, which have no bit depth', () => {
+    expect(formatBitDepth(0, 'MPEG Layer III')).toBe('Lossy')
+  })
 })
 
 describe('formatBytes', () => {

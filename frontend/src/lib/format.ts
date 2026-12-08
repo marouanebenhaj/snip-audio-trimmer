@@ -30,8 +30,12 @@ export function formatChannels(n: number): string {
   return `${n} channels`
 }
 
-/** 16, "PCM" → "16-bit"; 32, "IEEE float" → "32-bit float". */
+/**
+ * 16, "PCM" → "16-bit"; 32, "IEEE float" → "32-bit float".
+ * 0 means the format has no bit depth (MP3 is lossy) → "Lossy".
+ */
 export function formatBitDepth(bits: number, codec: string): string {
+  if (bits === 0) return 'Lossy'
   return codec === 'IEEE float' ? `${bits}-bit float` : `${bits}-bit`
 }
 

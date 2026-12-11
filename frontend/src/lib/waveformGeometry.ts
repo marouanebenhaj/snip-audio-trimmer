@@ -2,6 +2,7 @@
 // functions (tested in waveformGeometry.test.ts); drawWaveform.ts only
 // paints what these return.
 
+import type { Selection } from './selection'
 import type { View } from './view'
 
 /** What Go's Waveform binding returns (see WaveformData in app.go). */
@@ -83,4 +84,16 @@ export function columnY(lane: Lane, min: number, max: number, pad: number): { y:
   const y = Math.round(lane.mid - max * scale)
   const bottom = Math.round(lane.mid - min * scale)
   return { y, h: Math.max(1, bottom - y + 1) }
+}
+
+/**
+ * A selection [start, end) in device pixels, clipped to the canvas; null
+ * if it's entirely off screen. At least 1 px wide, so a tiny selection
+ * zoomed out stays visible.
+ */
+export function selectionXs(sel: Selection, v: View, dpr: number, canvasWidth: number): { x0: number; x1: number } | null {
+  const a = Math.round(((sel.start - v.start) / v.framesPerPx) * dpr)
+  const b = Math.max(a + 1, Math.round(((sel.end - v.start) / v.framesPerPx) * dpr))
+  if (b <= 0 || a >= canvasWidth) return null
+  return { x0: Math.max(0, a), x1: Math.min(canvasWidth, b) }
 }

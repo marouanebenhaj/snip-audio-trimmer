@@ -1,10 +1,10 @@
 import type { CSSProperties } from 'react'
+import { Editor } from './components/Editor'
 import { EmptyState } from './components/EmptyState'
 import { ErrorBanner } from './components/ErrorBanner'
 import { FileInfoPanel } from './components/FileInfoPanel'
 import { WaveIcon } from './components/Icons'
 import { TopBar } from './components/TopBar'
-import { Waveform } from './components/Waveform'
 import { useAudioFile } from './hooks/useAudioFile'
 
 export default function App() {
@@ -23,8 +23,8 @@ export default function App() {
         {file ? (
           <>
             <FileInfoPanel file={file} />
-            {/* key: a different file gets a fresh view and fresh peaks */}
-            <Waveform key={`${file.path}|${file.sizeBytes}|${file.frames}`} file={file} />
+            {/* key: a different file gets a fresh selection, view and peaks */}
+            <Editor key={`${file.path}|${file.sizeBytes}|${file.frames}`} file={file} />
           </>
         ) : (
           <EmptyState onChoose={chooseFile} busy={busy} />

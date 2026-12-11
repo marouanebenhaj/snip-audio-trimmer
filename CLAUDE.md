@@ -71,7 +71,9 @@ G. Wait for OK before the next feature.
   - [x] 3 — Waveform: peak pyramid, canvas, zoom/scroll, high-DPI
         (2026-12-08; Peaks stubs by Marouane, backend + frontend by Claude at his request; int8 peaks
         over JSON, one column per device px, Ctrl+wheel zoom at mouse, overview strip)
-  - [ ] 4 — Selection: drag, handles, exact `mm:ss.mmm` inputs
+  - [x] 4 — Selection: drag, handles, exact `mm:ss.mmm` inputs
+        (2026-12-11; backend + frontend by Claude at his request; selection lives in the frontend in
+        frames [start, end); optional snap to zero crossings via Go `SnapToZeroCrossing`, 50 ms cap)
   - [ ] 5 — Playback: oto, play/pause, play selection, loop, playhead, click to seek
   - [ ] 6 — Export WAV / FLAC / MP3 (ffmpeg on PATH) with options, progress, cancel (MVP)
   - [ ] 7 — Fade in/out + normalize

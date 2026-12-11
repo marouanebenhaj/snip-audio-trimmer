@@ -199,6 +199,93 @@ func TestWaveformErrors(t *testing.T) {
 	}
 }
 
+func TestSnapToZeroCrossing(t *testing.T) {
+	a := NewApp()
+	openTone(t, a)
+	f, _ := a.session.Current()
+	s := f.Buffer.Samples // stereo, L R per frame; both channels equal
+	crosses := func(fr int) bool { return (s[2*(fr-1)] < 0) != (s[2*fr] < 0) }
+
+	// 440 Hz at 48 kHz crosses zero about every 54.5 frames.
+	for _, frame := range []int{10, 100, 1000, 30000} {
+		got, err := a.SnapToZeroCrossing(frame, 60)
+		if err != nil {
+			t.Fatalf("SnapToZeroCrossing(%d, 60): %v", frame, err)
+		}
+		if got < frame-60 || got > frame+60 || !crosses(got) {
+			t.Errorf("SnapToZeroCrossing(%d, 60) = %d: not a crossing within 60 frames", frame, got)
+		}
+	}
+	// maxDist 0: only the frame itself.
+	if got, _ := a.SnapToZeroCrossing(10, 0); got != 10 {
+		t.Errorf("SnapToZeroCrossing(10, 0) = %d, want 10", got)
+	}
+	// The end of the file is a valid frame.
+	if _, err := a.SnapToZeroCrossing(48000, 10); err != nil {
+		t.Errorf("SnapToZeroCrossing(48000, 10): %v", err)
+	}
+}
+
+// A huge maxDist is capped at maxSnapMs (2400 frames at 48 kHz): the
+// result can never be further away than that.
+func TestSnapToZeroCrossingCap(t *testing.T) {
+	a := NewApp()
+	path := filepath.Join(t.TempDir(), "silence.wav")
+	writeSilentWAV(t, path, 48000)
+	if _, err := a.OpenPath(path); err != nil {
+		t.Fatal(err)
+	}
+	// Silence everywhere except one crossing at frame 10000.
+	f, _ := a.session.Current()
+	f.Buffer.Samples[9999] = -0.5
+	if got, _ := a.SnapToZeroCrossing(5000, 1<<30); got != 5000 {
+		t.Errorf("crossing 4999 frames away was found (%d): maxDist not capped", got)
+	}
+	if got, _ := a.SnapToZeroCrossing(8000, 1<<30); got != 9999 {
+		t.Errorf("crossing 1999 frames away: got %d, want 9999", got)
+	}
+}
+
+func TestSnapToZeroCrossingErrors(t *testing.T) {
+	a := NewApp()
+	if _, err := a.SnapToZeroCrossing(0, 10); err == nil {
+		t.Error("no file open: want an error")
+	}
+	openTone(t, a)
+	for _, tt := range []struct{ frame, maxDist int }{
+		{-1, 10},    // before the start
+		{48001, 10}, // past the end
+		{100, -1},   // negative distance
+	} {
+		if _, err := a.SnapToZeroCrossing(tt.frame, tt.maxDist); err == nil {
+			t.Errorf("SnapToZeroCrossing(%d, %d): want an error", tt.frame, tt.maxDist)
+		}
+	}
+}
+
+// writeSilentWAV writes frames frames of 16-bit mono silence at 48 kHz.
+func writeSilentWAV(t *testing.T, path string, frames int) {
+	t.Helper()
+	data := make([]byte, 2*frames)
+	var b []byte
+	b = append(b, "RIFF"...)
+	b = binary.LittleEndian.AppendUint32(b, uint32(36+len(data)))
+	b = append(b, "WAVEfmt "...)
+	b = binary.LittleEndian.AppendUint32(b, 16)
+	b = binary.LittleEndian.AppendUint16(b, 1) // PCM
+	b = binary.LittleEndian.AppendUint16(b, 1)
+	b = binary.LittleEndian.AppendUint32(b, 48000)
+	b = binary.LittleEndian.AppendUint32(b, 48000*2)
+	b = binary.LittleEndian.AppendUint16(b, 2)
+	b = binary.LittleEndian.AppendUint16(b, 16)
+	b = append(b, "data"...)
+	b = binary.LittleEndian.AppendUint32(b, uint32(len(data)))
+	b = append(b, data...)
+	if err := os.WriteFile(path, b, 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestToInt8(t *testing.T) {
 	for _, tt := range []struct {
 		in   float32

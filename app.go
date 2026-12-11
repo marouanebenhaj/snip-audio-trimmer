@@ -13,6 +13,7 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
 	"github.com/marouanebenhaj/snip-audio-trimmer/internal/audio/decode"
+	"github.com/marouanebenhaj/snip-audio-trimmer/internal/audio/dsp"
 	"github.com/marouanebenhaj/snip-audio-trimmer/internal/session"
 )
 
@@ -216,4 +217,33 @@ func (a *App) Waveform(start, end, columns int) (WaveformData, error) {
 // Louder samples (float WAVs can go past ±1) are clipped.
 func toInt8(v float32) int8 {
 	return int8(math.Round(math.Max(-127, math.Min(127, float64(v)*127))))
+}
+
+// maxSnapMs caps how far SnapToZeroCrossing looks, whatever the frontend
+// asks: 50 ms finds a crossing in any audible sound (20 Hz crosses zero
+// every 25 ms) and bounds the work per call.
+const maxSnapMs = 50
+
+// SnapToZeroCrossing returns the frame nearest to frame, at most maxDist
+// frames away (and never more than maxSnapMs), where the audio crosses
+// zero, or frame itself if there is none. The frontend calls it for the
+// selection edges the user dragged, so cuts don't click.
+//
+// frame may equal the frame count (the end of a selection that runs to
+// the end of the file). Out-of-range arguments are errors, like in
+// Waveform.
+func (a *App) SnapToZeroCrossing(frame, maxDist int) (int, error) {
+	f, ok := a.session.Current()
+	if !ok {
+		return 0, errors.New("snap: no file open")
+	}
+	frames := f.Buffer.Frames()
+	if frame < 0 || frame > frames {
+		return 0, fmt.Errorf("snap: frame %d is not inside 0–%d", frame, frames)
+	}
+	if maxDist < 0 {
+		return 0, fmt.Errorf("snap: negative distance %d", maxDist)
+	}
+	maxDist = min(maxDist, f.Info.SampleRate*maxSnapMs/1000)
+	return dsp.NearestZeroCrossing(f.Buffer, frame, maxDist), nil
 }

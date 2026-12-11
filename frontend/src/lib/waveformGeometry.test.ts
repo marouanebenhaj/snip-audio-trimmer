@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { columnFrames, columnXs, columnY, lanes, type Peaks } from './waveformGeometry'
+import { columnFrames, columnXs, columnY, lanes, selectionXs, type Peaks } from './waveformGeometry'
 
 const peaks = (start: number, end: number, columns: number): Peaks => ({
   start,
@@ -65,5 +65,26 @@ describe('columnY', () => {
   })
   it('draws a positive-only column above the zero line', () => {
     expect(columnY(lane, 0, 127, 4)).toEqual({ y: 4, h: 51 })
+  })
+})
+
+describe('selectionXs', () => {
+  // 10 frames per CSS px from frame 1000, at 150 %: device x = (frame − 1000) / 10 × 1.5
+  const v = { start: 1000, framesPerPx: 10 }
+  it('maps a visible selection to device pixels', () => {
+    expect(selectionXs({ start: 2000, end: 3000 }, v, 1.5, 600)).toEqual({ x0: 150, x1: 300 })
+  })
+  it('clips a selection that runs off either side', () => {
+    expect(selectionXs({ start: 0, end: 3000 }, v, 1.5, 600)).toEqual({ x0: 0, x1: 300 })
+    expect(selectionXs({ start: 2000, end: 9000 }, v, 1.5, 600)).toEqual({ x0: 150, x1: 600 })
+    expect(selectionXs({ start: 0, end: 9000 }, v, 1.5, 600)).toEqual({ x0: 0, x1: 600 })
+  })
+  it('returns null when entirely off screen', () => {
+    expect(selectionXs({ start: 0, end: 900 }, v, 1.5, 600)).toBeNull()
+    expect(selectionXs({ start: 0, end: 1000 }, v, 1.5, 600)).toBeNull() // ends exactly at the left edge
+    expect(selectionXs({ start: 5000, end: 6000 }, v, 1.5, 600)).toBeNull() // starts at x = 600
+  })
+  it('is at least 1 px wide', () => {
+    expect(selectionXs({ start: 2000, end: 2001 }, v, 1.5, 600)).toEqual({ x0: 150, x1: 151 })
   })
 })

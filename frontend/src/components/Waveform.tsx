@@ -1,9 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type Dispatch, type PointerEvent, type SetStateAction } from 'react'
+import { SnapToZeroCrossing } from '../../wailsjs/go/main/App'
 import type { FileInfo } from '../hooks/useAudioFile'
 import { useCanvasSize } from '../hooks/useCanvasSize'
 import { usePeaks, type PeaksRequest } from '../hooks/usePeaks'
 import { drawWaveform, readTheme } from '../lib/drawWaveform'
 import { formatDuration } from '../lib/format'
+import { dragTo, edgeAt, movingEdge, snapEdge, startDrag, type Drag, type Edge, type Selection } from '../lib/selection'
+import { formatFrameTime } from '../lib/timecode'
 import {
   clampView,
   fitView,
@@ -24,8 +27,17 @@ import { Overview } from './Overview'
 /** Go caps one request at 16 384 columns (maxWaveformColumns in app.go). */
 const MAX_COLUMNS = 16384
 
+/** How far (CSS px) a released edge may move to reach a zero crossing.
+ * Go also caps it at 50 ms (maxSnapMs in app.go). */
+const SNAP_PX = 8
+
 interface Props {
   file: FileInfo
+  selection: Selection | null
+  /** A state setter: snapping updates the selection from its latest value. */
+  onSelectionChange: Dispatch<SetStateAction<Selection | null>>
+  /** Snap dragged edges to zero crossings on release. */
+  snap: boolean
 }
 
 /**
@@ -39,9 +51,13 @@ interface Props {
  * canvas size we derive a peaks request; usePeaks fetches it from Go; an
  * effect redraws the canvas whenever the view, the size or the peaks
  * change. Wheel = scroll, Ctrl + wheel (or a touchpad pinch) = zoom at the
- * mouse. Dragging on the waveform is left free for selection (Feature 4).
+ * mouse.
+ *
+ * Selection: drag to select, drag an edge (its tab in the ruler, or the
+ * line itself) to move it, click to clear. The logic is in
+ * lib/selection.ts; here we only feed it pointer positions.
  */
-export function Waveform({ file }: Props) {
+export function Waveform({ file, selection, onSelectionChange, snap }: Props) {
   const boxRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const size = useCanvasSize(boxRef)
@@ -50,6 +66,10 @@ export function Waveform({ file }: Props) {
   // below, so a window resize never leaves the view outside the file.
   const [userView, setUserView] = useState<View | null>(null)
   const [hoverX, setHoverX] = useState<number | null>(null)
+  // The drag in progress and the selection it last produced. A ref, not
+  // state: it changes on every pointer move but nothing is drawn from it
+  // (the selection is), so re-rendering for it would be wasted work.
+  const drag = useRef<{ d: Drag; sel: Selection | null } | null>(null)
 
   const vp: Viewport | null = size ? { frames: file.frames, width: size.cssWidth, dpr: size.dpr } : null
   const view = vp ? (userView ? clampView(userView, vp) : fitView(vp)) : null
@@ -81,9 +101,10 @@ export function Waveform({ file }: Props) {
       frames: file.frames,
       sampleRate: file.sampleRate,
       ruler: true,
+      selection,
       theme: readTheme(canvas),
     })
-  }, [size, view, peaks, file])
+  }, [size, view, peaks, file, selection])
 
   // The wheel handler is registered once, so it reads the viewport from a
   // ref (kept current after each render) and updates the view with a
@@ -117,6 +138,54 @@ export function Waveform({ file }: Props) {
     canvas.addEventListener('wheel', onWheel, { passive: false })
     return () => canvas.removeEventListener('wheel', onWheel)
   }, [])
+
+  const cssX = (e: PointerEvent<HTMLElement>) => e.clientX - e.currentTarget.getBoundingClientRect().left
+
+  const onPointerDown = (e: PointerEvent<HTMLCanvasElement>) => {
+    if (e.button !== 0 || !view) return // left button only
+    // Capture: moves and the release still reach us outside the canvas.
+    e.currentTarget.setPointerCapture(e.pointerId)
+    drag.current = { d: startDrag(selection, view, cssX(e)), sel: selection }
+  }
+
+  const onPointerMove = (e: PointerEvent<HTMLCanvasElement>) => {
+    const x = cssX(e)
+    setHoverX(x)
+    const cur = drag.current
+    if (!cur || !view) return
+    const r = dragTo(cur.d, view, x, file.frames)
+    if (!r) return // still a click, not a drag
+    drag.current = { d: r.drag, sel: r.selection }
+    onSelectionChange(r.selection)
+  }
+
+  const onPointerUp = () => {
+    const cur = drag.current
+    drag.current = null
+    if (!cur) return
+    if (!cur.d.moved) onSelectionChange(null) // a click clears
+    else if (snap && cur.sel && view) snapAfterDrag(cur.d, cur.sel, view.framesPerPx)
+  }
+
+  // Asks Go to move the dragged edges to zero crossings. A grabbed handle
+  // snaps only the edge that moved; a new selection snaps both (where you
+  // pressed wasn't a typed, exact time either). Answers arrive later, so
+  // snapEdge applies each to the selection as it is by then.
+  const snapAfterDrag = (d: Drag, sel: Selection, framesPerPx: number) => {
+    const edges: Edge[] = d.grabbed ? [movingEdge(d, sel, file.frames)] : ['start', 'end']
+    const maxDist = Math.max(1, Math.round(SNAP_PX * framesPerPx))
+    for (const edge of edges) {
+      const from = sel[edge]
+      SnapToZeroCrossing(from, maxDist)
+        .then((to) => {
+          if (to !== from) onSelectionChange((s) => snapEdge(s, from, to))
+        })
+        .catch((err: unknown) => console.warn('snap to zero crossing failed:', err))
+    }
+  }
+
+  // Over an edge: the cursor says "drag me sideways".
+  const overEdge = view && selection && hoverX !== null && edgeAt(selection, view, hoverX) !== null
 
   const zoomCenter = (factor: number) => {
     if (vp && view) setUserView(zoomAt(view, factor, vp.width / 2, vp))
@@ -162,6 +231,11 @@ export function Waveform({ file }: Props) {
           </button>
         </div>
         <div className="wave__readout">
+          {selection && (
+            <span className="wave__selected" title="Length of the selection">
+              Selected {formatFrameTime(selection.end - selection.start, file.sampleRate)}
+            </span>
+          )}
           {range && (
             <span title="Visible part of the file">
               {formatDuration(ms(range.start))} – {formatDuration(ms(range.end))}
@@ -180,12 +254,19 @@ export function Waveform({ file }: Props) {
           ref={canvasRef}
           role="img"
           aria-label={`Waveform of ${file.name}`}
-          onMouseMove={(e) => setHoverX(e.clientX - e.currentTarget.getBoundingClientRect().left)}
-          onMouseLeave={() => setHoverX(null)}
+          style={{ cursor: overEdge ? 'col-resize' : 'crosshair' }}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          // e.g. a Windows dialog takes the mouse away mid-drag: keep what's there
+          onPointerCancel={() => (drag.current = null)}
+          onPointerLeave={() => setHoverX(null)}
         />
       </div>
 
-      {view && vp && <Overview file={file} view={view} mainWidth={vp.width} onChange={setUserView} />}
+      {view && vp && (
+        <Overview file={file} view={view} mainWidth={vp.width} selection={selection} onChange={setUserView} />
+      )}
     </section>
   )
 }

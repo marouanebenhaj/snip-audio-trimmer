@@ -3,6 +3,7 @@ import type { FileInfo } from '../hooks/useAudioFile'
 import { useCanvasSize } from '../hooks/useCanvasSize'
 import { usePeaks } from '../hooks/usePeaks'
 import { drawWaveform, readTheme } from '../lib/drawWaveform'
+import type { Selection } from '../lib/selection'
 import { centerOn, fitView, type View } from '../lib/view'
 
 interface Props {
@@ -11,6 +12,7 @@ interface Props {
   view: View
   /** The main canvas width in CSS pixels (to size the box). */
   mainWidth: number
+  selection: Selection | null
   onChange: (v: View) => void
 }
 
@@ -22,7 +24,7 @@ interface Props {
  * It fetches its own peaks once (whole file, one column per device pixel),
  * so it never changes while you scroll or zoom; only the box moves.
  */
-export function Overview({ file, view, mainWidth, onChange }: Props) {
+export function Overview({ file, view, mainWidth, selection, onChange }: Props) {
   const boxRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const size = useCanvasSize(boxRef)
@@ -47,9 +49,10 @@ export function Overview({ file, view, mainWidth, onChange }: Props) {
       frames: file.frames,
       sampleRate: file.sampleRate,
       ruler: false,
+      selection,
       theme: readTheme(canvas),
     })
-  }, [size, peaks, file])
+  }, [size, peaks, file, selection])
 
   // Pointer → frame: the strip shows the whole file over its width.
   const moveTo = (clientX: number, el: HTMLElement) => {

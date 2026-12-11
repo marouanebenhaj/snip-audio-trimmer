@@ -9,6 +9,7 @@
   --text: #e7e9ee;
   --muted: #8d95a8;
   --accent: #5ad1c3;
+  --selection: rgb(90 209 195 / 0.16); /* --accent, translucent: the wave shows through */
   --accent-ink: #062320;
   --danger: #f07178;
   --danger-bg: #2a1518;
@@ -173,6 +174,12 @@ dd {
 .btn--primary:hover:not(:disabled) {
   border-color: transparent;
   filter: brightness(1.08);
+}
+
+.btn--small {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 13px;
 }
 
 .icon-btn {
@@ -399,6 +406,10 @@ dd {
   color: var(--text);
 }
 
+.wave__selected {
+  color: var(--accent);
+}
+
 /* The canvas fills its box; the box's size (not the canvas's) is what
    useCanvasSize measures, so setting the bitmap size can't feed back. */
 .wave__canvas {
@@ -415,6 +426,10 @@ dd {
   display: block;
   width: 100%;
   height: 100%;
+}
+
+.wave__canvas canvas {
+  touch-action: none; /* pointer drags select, not touch scrolling */
 }
 
 .overview {
@@ -435,6 +450,85 @@ dd {
   border-radius: 2px;
   background: rgb(90 209 195 / 0.14);
   pointer-events: none;
+}
+
+/* ---------- Selection bar ---------- */
+
+.selection-bar {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.time-field,
+.selection-bar__length {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.time-field__label {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.time-field__input {
+  width: 13ch; /* h:mm:ss.mmm fits */
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: 13px var(--mono);
+  font-variant-numeric: tabular-nums;
+  user-select: text;
+}
+
+.time-field__input::placeholder {
+  color: var(--border-strong);
+}
+
+.time-field__input:focus-visible {
+  outline: 1px solid var(--accent);
+  border-color: var(--accent);
+}
+
+.time-field__input[aria-invalid='true'] {
+  outline: 1px solid var(--danger);
+  border-color: var(--danger);
+}
+
+.selection-bar__value {
+  min-width: 9ch;
+  font: 13px var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.selection-bar__buttons {
+  display: flex;
+  gap: 6px;
+}
+
+.selection-bar__snap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.selection-bar__snap input {
+  margin: 0;
+  accent-color: var(--accent);
 }
 
 /* ---------- Banners ---------- */
